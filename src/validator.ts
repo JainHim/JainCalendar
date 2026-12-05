@@ -1,17 +1,35 @@
 import { RawJainEvent, ValidatedJainEvent } from './types';
 
-export function normalizeKey(title: string, tag: string): string {
-  // Normalize title by removing prefixes like Shree, Bhagwan, and special characters
-  const cleanTitle = title
+const KALYANAK_PHASES = ['garbh', 'janma', 'tap', 'gyan', 'moksha'] as const;
+
+function cleanEventTitle(title: string): string {
+  return title
     .toLowerCase()
     .replace(/^shree\s+/, '')
     .replace(/\s+bhagwan$/, '')
     .replace(/[^a-z0-9]/g, '');
+}
 
-  const cleanTag = tag
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
+function extractKalyanakPhases(tag: string): string[] {
+  const lower = tag.toLowerCase();
+  return KALYANAK_PHASES.filter(phase => lower.includes(phase));
+}
 
+function isTagCompatible(primary: RawJainEvent, candidate: RawJainEvent): boolean {
+  if (primary.category !== 'Kalyanak' && candidate.category !== 'Kalyanak') {
+    return true;
+  }
+  const priPhases = extractKalyanakPhases(primary.tag);
+  const candPhases = extractKalyanakPhases(candidate.tag);
+  if (priPhases.length === 0 || candPhases.length === 0) {
+    return true;
+  }
+  return priPhases.some(phase => candPhases.includes(phase));
+}
+
+export function normalizeKey(title: string, tag: string): string {
+  const cleanTitle = cleanEventTitle(title);
+  const cleanTag = tag.toLowerCase().replace(/[^a-z0-9]/g, '');
   return `${cleanTitle}_${cleanTag}`;
 }
 
@@ -22,14 +40,13 @@ export function formatDateString(year: number, month: number, day: number): stri
 }
 
 export class CrossValidationEngine {
+  /** Cross-validates primary events against secondary events with Kalyanak phase disambiguation. */
   validateEvents(primaryEvents: RawJainEvent[], secondaryEvents: RawJainEvent[]): ValidatedJainEvent[] {
     const validatedList: ValidatedJainEvent[] = [];
 
-    // Map secondary events by (CleanTitle + Month) for flexible matching
     const secondaryMap = new Map<string, RawJainEvent[]>();
     for (const sec of secondaryEvents) {
-      const cleanTitle = sec.title.toLowerCase().replace(/^shree\s+/, '').replace(/\s+bhagwan$/, '').replace(/[^a-z0-9]/g, '');
-      const key = `${cleanTitle}_m${sec.month}`;
+      const key = `${cleanEventTitle(sec.title)}_m${sec.month}`;
       if (!secondaryMap.has(key)) {
         secondaryMap.set(key, []);
       }
@@ -37,16 +54,16 @@ export class CrossValidationEngine {
     }
 
     for (const pri of primaryEvents) {
-      const cleanTitle = pri.title.toLowerCase().replace(/^shree\s+/, '').replace(/\s+bhagwan$/, '').replace(/[^a-z0-9]/g, '');
-      const key = `${cleanTitle}_m${pri.month}`;
+      const key = `${cleanEventTitle(pri.title)}_m${pri.month}`;
       const primaryDateStr = formatDateString(pri.year, pri.month, pri.day);
-      const matches = secondaryMap.get(key) || [];
+      const candidates = (secondaryMap.get(key) || []).filter(sec => isTagCompatible(pri, sec));
 
-      // Check if there is an exact date match
-      const matchedSec = matches.find(sec => formatDateString(sec.year, sec.month, sec.day) === primaryDateStr);
+      const exactMatches = candidates.filter(
+        sec => formatDateString(sec.year, sec.month, sec.day) === primaryDateStr
+      );
 
-      if (matchedSec) {
-        // 100% Exact Date Match across sources
+      if (exactMatches.length > 0) {
+        const uniqueSources = Array.from(new Set([pri.source, ...exactMatches.map(m => m.source)]));
         validatedList.push({
           title: pri.title,
           sect: pri.sect,
@@ -54,11 +71,10 @@ export class CrossValidationEngine {
           tag: pri.tag,
           dateString: primaryDateStr,
           validationStatus: 'VALIDATED_ZERO_ERROR',
-          sources: [pri.source, matchedSec.source]
+          sources: uniqueSources
         });
-      } else if (matches.length > 0) {
-        // Event exists in same month, but date differs! (DISCREPANCY)
-        const mismatchedSec = matches[0];
+      } else if (candidates.length > 0) {
+        const mismatchedSec = candidates[0];
         const secDateStr = formatDateString(mismatchedSec.year, mismatchedSec.month, mismatchedSec.day);
         validatedList.push({
           title: pri.title,
@@ -71,7 +87,6 @@ export class CrossValidationEngine {
           sources: [pri.source, mismatchedSec.source]
         });
       } else {
-        // Event listed in primary source only
         validatedList.push({
           title: pri.title,
           sect: pri.sect,

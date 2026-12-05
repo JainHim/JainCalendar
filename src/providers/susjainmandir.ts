@@ -18,6 +18,18 @@ export class SusJainMandirProvider extends BaseCalendarProvider {
     });
 
     const $ = cheerio.load(response.data);
+    const detectedYearText =
+      $('input[name="year"]').attr('value') ||
+      $('.jcal-h1').text() ||
+      $('title').text();
+    const yearMatch = detectedYearText.match(/\b(20\d{2})\b/);
+    if (yearMatch && parseInt(yearMatch[1], 10) !== year) {
+      console.warn(
+        `[${this.name}] Warning: Requested year ${year}, but site returned ${yearMatch[1]} for month ${month}; skipping.`
+      );
+      return [];
+    }
+
     const events: RawJainEvent[] = [];
 
     $('.sidebar-section').each((_, sectionEl) => {

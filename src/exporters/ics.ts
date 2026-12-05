@@ -22,32 +22,48 @@ export function formatICalValue(text: string): string {
 /**
  * RFC 5545 Section 3.1 Content Line Folding:
  * Content lines SHOULD NOT be longer than 75 octets, excluding line breaks.
- * Long lines are folded by inserting a CRLF immediately followed by a single space.
+ * Folds by UTF-8 byte length without splitting multi-byte Unicode characters.
  */
 export function foldICalLine(line: string): string {
-  const maxLength = 75;
-  if (line.length <= maxLength) return line;
+  const maxOctets = 75;
+  if (Buffer.byteLength(line, 'utf8') <= maxOctets) return line;
 
-  let result = '';
-  let current = line;
+  const segments: string[] = [];
+  let current = '';
+  let currentBytes = 0;
 
-  while (current.length > maxLength) {
-    result += current.substring(0, maxLength) + '\r\n ';
-    current = current.substring(maxLength);
+  for (const char of line) {
+    const charBytes = Buffer.byteLength(char, 'utf8');
+    if (currentBytes + charBytes > maxOctets && current.length > 0) {
+      segments.push(current);
+      current = ` ${char}`;
+      currentBytes = 1 + charBytes;
+    } else {
+      current += char;
+      currentBytes += charBytes;
+    }
   }
-  result += current;
-  return result;
+
+  if (current.length > 0) {
+    segments.push(current);
+  }
+  return segments.join('\r\n');
 }
 
 export class ICalendarExporter {
-  generateICS(events: EnrichedCalendarEvent[]): string {
+  /** Generates RFC 5545 compliant iCalendar output for the given enriched events. */
+  generateICS(events: EnrichedCalendarEvent[], calendarYear?: number): string {
+    const resolvedYear =
+      calendarYear ??
+      (events.find(e => /^\d{4}-/.test(e.dateString))?.dateString.slice(0, 4) || '2026');
+
     const rawLines: string[] = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
       'PRODID:-//Jainism Community//Digambar Jain Calendar Sync CLI//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:Digambar Jain Calendar 2026',
+      `X-WR-CALNAME:Digambar Jain Calendar ${resolvedYear}`,
       'X-WR-TIMEZONE:UTC'
     ];
 
@@ -77,7 +93,7 @@ export class ICalendarExporter {
           `DTEND:${dtEndStr}`,
           `SUMMARY:${formatICalValue(ev.eventTitle)}`,
           `DESCRIPTION:${formatICalValue(ev.description)}`,
-          `CATEGORIES:Digambar Jain,Reminder`,
+          'CATEGORIES:Digambar Jain,Reminder',
           'BEGIN:VALARM',
           'ACTION:DISPLAY',
           `DESCRIPTION:${formatICalValue(ev.eventTitle)}`,
@@ -90,7 +106,6 @@ export class ICalendarExporter {
 
     rawLines.push('END:VCALENDAR');
 
-    // Fold all lines strictly according to RFC 5545 (<= 75 octets per line)
     const foldedLines = rawLines.map(line => foldICalLine(line));
     return foldedLines.join('\r\n');
   }

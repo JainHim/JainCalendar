@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { findTirthankara, TIRTHANKARAS_DATABASE } from '../src/data/tirthankaras';
+import {
+  CANONICAL_TIRTHANKARA_TITLES,
+  findTirthankara,
+  TIRTHANKARAS_DATABASE
+} from '../src/data/tirthankaras';
 import { enrichJainEvent } from '../src/rules';
 import { ValidatedJainEvent } from '../src/types';
 
@@ -30,6 +34,13 @@ describe('Tirthankara Metadata Database & Enrichment (Phase 8)', () => {
     const mahavir = findTirthankara('Shree Mahavir Bhagwan');
     expect(mahavir?.name).toBe('Mahavir (Vardhman)');
     expect(mahavir?.symbol).toContain('Lion');
+
+    // Verify all 24 canonical Digambar titles resolve cleanly (including Arahnath #18)
+    for (let num = 1; num <= 24; num++) {
+      const canonical = CANONICAL_TIRTHANKARA_TITLES[num];
+      const match = findTirthankara(canonical);
+      expect(match?.number).toBe(num);
+    }
   });
 
   it('should enrich Kalyanak event descriptions with Tirthankara symbol, parents, birthplace, moksha place, stotra and jaap mantra', () => {

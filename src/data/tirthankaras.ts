@@ -15,7 +15,7 @@ export const TIRTHANKARAS_DATABASE: TirthankaraMetadata[] = [
   {
     number: 1,
     name: 'Rushabhdev (Adinath)',
-    aliases: ['rushabhdev', 'adinath', 'rishabhdev', 'rishabhanatha'],
+    aliases: ['rushabhdev', 'adinath', 'rishabhdev', 'rishabhanatha', 'rushabhnath'],
     symbol: 'Bull (Vrishabha / 🐂)',
     mother: 'Mata Marudevi',
     father: 'Raja Nabhi Rai',
@@ -75,7 +75,7 @@ export const TIRTHANKARAS_DATABASE: TirthankaraMetadata[] = [
   {
     number: 6,
     name: 'Padmaprabhu',
-    aliases: ['padmaprabh', 'padmaprabhu', 'padmaprabha'],
+    aliases: ['padmaprabh', 'padmaprabhu', 'padmaprabha', 'padmprabh'],
     symbol: 'Red Lotus (Padma / 🪷)',
     mother: 'Mata Susima Devi',
     father: 'Raja Dhara',
@@ -123,7 +123,7 @@ export const TIRTHANKARAS_DATABASE: TirthankaraMetadata[] = [
   {
     number: 10,
     name: 'Shitalnath',
-    aliases: ['shitalnath', 'sitalanatha'],
+    aliases: ['shitalnath', 'sitalanatha', 'sheetalnath'],
     symbol: 'Srivatsa / Kalpavriksha (🌳)',
     mother: 'Mata Nanda Devi',
     father: 'Raja Dridharatha',
@@ -135,7 +135,7 @@ export const TIRTHANKARAS_DATABASE: TirthankaraMetadata[] = [
   {
     number: 11,
     name: 'Shreyansnath',
-    aliases: ['shreyansnath', 'shreyamasanatha'],
+    aliases: ['shreyansnath', 'shreyamasanatha', 'shreyanshnath'],
     symbol: 'Rhinoceros (Khadga / 🦏)',
     mother: 'Mata Vishnu Devi',
     father: 'Raja Vishnu',
@@ -183,7 +183,7 @@ export const TIRTHANKARAS_DATABASE: TirthankaraMetadata[] = [
   {
     number: 15,
     name: 'Dharmanath',
-    aliases: ['dharmanath', 'dharmanatha'],
+    aliases: ['dharmanath', 'dharmanatha', 'dharmnath'],
     symbol: 'Thunderbolt (Vajra / ⚡)',
     mother: 'Mata Suvrata Devi',
     father: 'Raja Bhanu',
@@ -219,7 +219,7 @@ export const TIRTHANKARAS_DATABASE: TirthankaraMetadata[] = [
   {
     number: 18,
     name: 'Aranath',
-    aliases: ['aranath', 'aranatha'],
+    aliases: ['aranath', 'aranatha', 'arahnath'],
     symbol: 'Nandyavarta / Fish (🐟)',
     mother: 'Mata Mitra Devi',
     father: 'Raja Sudarsana',
@@ -301,6 +301,58 @@ export const TIRTHANKARAS_DATABASE: TirthankaraMetadata[] = [
     jaapMantra: 'Om Hrim Arham Shree Mahaviraya Namah'
   }
 ];
+
+export const CANONICAL_TIRTHANKARA_TITLES: Record<number, string> = {
+  1: 'Shree Rushabhdev Bhagwan',
+  2: 'Shree Ajitnath Bhagwan',
+  3: 'Shree Sambhavnath Bhagwan',
+  4: 'Shree Abhinandan Bhagwan',
+  5: 'Shree Sumatinath Bhagwan',
+  6: 'Shree Padmaprabh Bhagwan',
+  7: 'Shree Suparshvanath Bhagwan',
+  8: 'Shree Chandraprabh Bhagwan',
+  9: 'Shree Pushpadant Bhagwan',
+  10: 'Shree Shitalnath Bhagwan',
+  11: 'Shree Shreyansnath Bhagwan',
+  12: 'Shree Vasupujya Bhagwan',
+  13: 'Shree Vimalnath Bhagwan',
+  14: 'Shree Anantnath Bhagwan',
+  15: 'Shree Dharmanath Bhagwan',
+  16: 'Shree Shantinath Bhagwan',
+  17: 'Shree Kunthunath Bhagwan',
+  18: 'Shree Arahnath Bhagwan',
+  19: 'Shree Mallinath Bhagwan',
+  20: 'Shree Munisuvrat Bhagwan',
+  21: 'Shree Naminath Bhagwan',
+  22: 'Shree Neminath Bhagwan',
+  23: 'Shree Parshvanath Bhagwan',
+  24: 'Shree Mahavir Bhagwan'
+};
+
+/** Returns the canonical Digambar calendar title for a Tirthankara number (1-24). */
+export function getCanonicalTirthankaraTitle(number: number): string | undefined {
+  return CANONICAL_TIRTHANKARA_TITLES[number];
+}
+
+/** Formats Kalyanak phase flags into the repository's canonical tag string. */
+export function formatKalyanakTag(phases: {
+  garbh?: boolean;
+  janma?: boolean;
+  tap?: boolean;
+  gyan?: boolean;
+  moksha?: boolean;
+}): string {
+  const parts: string[] = [];
+  if (phases.garbh) parts.push('Garbh');
+  if (phases.janma) parts.push('Janma');
+  if (phases.tap) parts.push('Tap');
+  if (phases.gyan) parts.push('Gyan');
+  if (phases.moksha) parts.push('Moksha');
+
+  if (parts.length === 0) return '';
+  if (parts.length <= 2) return `${parts.join(' + ')} Kalyanak`;
+  return parts.join(' + ');
+}
 
 export function findTirthankara(title: string): TirthankaraMetadata | undefined {
   const normalized = title.toLowerCase().replace(/[^a-z0-9]/g, '');

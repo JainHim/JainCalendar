@@ -1,7 +1,11 @@
 import { google, calendar_v3 } from 'googleapis';
 import { EnrichedCalendarEvent } from '../types';
 
-export const DEDICATED_CALENDAR_NAME = 'Digambar Jain Calendar 2026';
+export function getDedicatedCalendarName(year: number = 2026): string {
+  return `Digambar Jain Calendar ${year}`;
+}
+
+export const DEDICATED_CALENDAR_NAME = getDedicatedCalendarName(2026);
 
 export class GoogleCalendarSyncEngine {
   private calendar: calendar_v3.Calendar;
@@ -10,20 +14,21 @@ export class GoogleCalendarSyncEngine {
     this.calendar = google.calendar({ version: 'v3', auth: authClient });
   }
 
-  async getOrCreateDedicatedCalendar(): Promise<string> {
+  async getOrCreateDedicatedCalendar(year: number = 2026): Promise<string> {
+    const calendarName = getDedicatedCalendarName(year);
     const listRes = await this.calendar.calendarList.list();
     const calendars = listRes.data.items || [];
 
-    const existing = calendars.find(c => c.summary === DEDICATED_CALENDAR_NAME);
+    const existing = calendars.find(c => c.summary === calendarName);
     if (existing && existing.id) {
-      console.log(`[GCal Sync] Using existing dedicated calendar: "${DEDICATED_CALENDAR_NAME}" (ID: ${existing.id})`);
+      console.log(`[GCal Sync] Using existing dedicated calendar: "${calendarName}" (ID: ${existing.id})`);
       return existing.id;
     }
 
-    console.log(`[GCal Sync] Creating new dedicated Google Calendar: "${DEDICATED_CALENDAR_NAME}"...`);
+    console.log(`[GCal Sync] Creating new dedicated Google Calendar: "${calendarName}"...`);
     const createRes = await this.calendar.calendars.insert({
       requestBody: {
-        summary: DEDICATED_CALENDAR_NAME,
+        summary: calendarName,
         description: 'Digambar Jain Calendar Events, Kalyanaks, Parv Tithis, and Fasting Reminders',
         timeZone: 'UTC'
       }
@@ -91,8 +96,9 @@ export class GoogleCalendarSyncEngine {
     }
   }
 
-  async syncAllEvents(events: EnrichedCalendarEvent[]): Promise<{ inserted: number; updated: number; skipped: number }> {
-    const calendarId = await this.getOrCreateDedicatedCalendar();
+  async syncAllEvents(events: EnrichedCalendarEvent[], year?: number): Promise<{ inserted: number; updated: number; skipped: number }> {
+    const inferredYear = year ?? Number(events.find(e => /^\d{4}-/.test(e.dateString))?.dateString.slice(0, 4) || 2026);
+    const calendarId = await this.getOrCreateDedicatedCalendar(inferredYear);
     let inserted = 0;
     let updated = 0;
     let skipped = 0;

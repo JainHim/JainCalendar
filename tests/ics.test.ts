@@ -39,7 +39,30 @@ describe('ICalendarExporter & RFC 5545 Line Folding', () => {
     // Verify every single line in the output complies with RFC 5545 75-octet limit
     const contentLines = icsContent.split('\r\n');
     for (const line of contentLines) {
-      expect(line.length).toBeLessThanOrEqual(76); // 75 content chars + optional 1 leading continuation space
+      expect(line.length).toBeLessThanOrEqual(76);
+      expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75);
+    }
+  });
+
+  it('should emit year-aware X-WR-CALNAME and fold multi-byte emoji lines within 75 UTF-8 octets', () => {
+    const rawEvent: ValidatedJainEvent = {
+      title: 'Shree Mahavir Bhagwan',
+      sect: 'Digambar',
+      category: 'Kalyanak',
+      tag: 'Janma Kalyanak',
+      dateString: '2027-04-18',
+      validationStatus: 'VALIDATED_ZERO_ERROR',
+      sources: ['digambar_panchang_reference', 'thejainreligion', 'vitragvani']
+    };
+
+    const enrichedList = enrichJainEvent(rawEvent);
+    const icsContent = exporter.generateICS(enrichedList, 2027);
+
+    expect(icsContent).toContain('X-WR-CALNAME:Digambar Jain Calendar 2027');
+    for (const line of icsContent.split('\r\n')) {
+      expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75);
+      // Ensure no broken UTF-16 lone surrogates
+      expect(line).toBe(line.toWellFormed ? line.toWellFormed() : line);
     }
   });
 });

@@ -5,5 +5,7 @@ export * from './providers/base';
 export * from './providers/susjainmandir';
 export * from './providers/reference';
 export * from './providers/vitragvani';
+export * from './providers/thejainreligion';
+export * from './providers/prokerala';
 export * from './exporters/ics';
 export * from './exporters/gcal';

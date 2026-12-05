@@ -44,4 +44,33 @@ describe('CrossValidationEngine', () => {
     expect(results).toHaveLength(1);
     expect(results[0].validationStatus).toBe('UNVALIDATED_SINGLE_SOURCE');
   });
+
+  it('should disambiguate multiple Kalyanaks for the same Tirthankara within one month by phase', () => {
+    const primary: RawJainEvent[] = [
+      { title: 'Shree Ajitnath Bhagwan', sect: 'Digambar', category: 'Kalyanak', tag: 'Tap Kalyanak', day: 15, month: 2, year: 2027, source: 'reference' },
+      { title: 'Shree Ajitnath Bhagwan', sect: 'Digambar', category: 'Kalyanak', tag: 'Janma Kalyanak', day: 16, month: 2, year: 2027, source: 'reference' }
+    ];
+    const secondary: RawJainEvent[] = [
+      { title: 'Shree Ajitnath Bhagwan', sect: 'Digambar', category: 'Kalyanak', tag: 'Tap Kalyanak', day: 15, month: 2, year: 2027, source: 'vitragvani' }
+    ];
+
+    const results = engine.validateEvents(primary, secondary);
+    expect(results).toHaveLength(2);
+    expect(results[0].validationStatus).toBe('VALIDATED_ZERO_ERROR');
+    expect(results[1].validationStatus).toBe('UNVALIDATED_SINGLE_SOURCE');
+  });
+
+  it('should aggregate all unique matching secondary sources', () => {
+    const primary: RawJainEvent[] = [
+      { title: 'Shukla Ashtami', sect: 'Digambar', category: 'Parv', tag: 'Ashtami', day: 16, month: 1, year: 2027, source: 'reference' }
+    ];
+    const secondary: RawJainEvent[] = [
+      { title: 'Shukla Ashtami', sect: 'Digambar', category: 'Parv', tag: 'Ashtami', day: 16, month: 1, year: 2027, source: 'thejainreligion' },
+      { title: 'Shukla Ashtami', sect: 'Digambar', category: 'Parv', tag: 'Ashtami', day: 16, month: 1, year: 2027, source: 'vitragvani' }
+    ];
+
+    const results = engine.validateEvents(primary, secondary);
+    expect(results[0].validationStatus).toBe('VALIDATED_ZERO_ERROR');
+    expect(results[0].sources).toEqual(['reference', 'thejainreligion', 'vitragvani']);
+  });
 });

@@ -13,7 +13,8 @@ const FASTING_KEYWORDS = [
   'sola kaaran',
   'anant',
   'ratnatray',
-  'ashtanika'
+  'ashtanika',
+  'ashtahnika'
 ];
 
 export function isFastingEvent(title: string, tag: string, category: string): boolean {

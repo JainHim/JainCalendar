@@ -1,12 +1,262 @@
 import { BaseCalendarProvider } from './base';
-import { RawJainEvent, Sect } from '../types';
+import { EventCategory, RawJainEvent, Sect } from '../types';
+
+type CompactEventTuple = [day: number, title: string, category: EventCategory, tag: string];
+
+function buildMonthMap(
+  year: number,
+  source: string,
+  byMonth: Record<number, CompactEventTuple[]>
+): Record<number, RawJainEvent[]> {
+  const result: Record<number, RawJainEvent[]> = {};
+  for (const [monthKey, rows] of Object.entries(byMonth)) {
+    const month = Number(monthKey);
+    result[month] = rows.map(([day, title, category, tag]) => ({
+      title,
+      sect: 'Digambar',
+      category,
+      tag,
+      day,
+      month,
+      year,
+      source
+    }));
+  }
+  return result;
+}
+
+const COMPACT_EVENTS_2027: Record<number, CompactEventTuple[]> = {
+  1: [
+    [3, 'Shree Chandraprabh Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [3, 'Shree Parshvanath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [6, 'Shree Shitalnath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [6, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [16, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [18, 'Shree Ajitnath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [18, 'Shree Shantinath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [19, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [21, 'Shree Abhinandan Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [21, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [22, 'Shree Dharmanath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [23, 'Shodashkaran Vrat Prarambh', 'Festival', 'Vrat'],
+    [27, 'Shree Padmaprabh Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [29, 'Krishna Ashtami', 'Parv', 'Ashtami']
+  ],
+  2: [
+    [3, 'Shree Shitalnath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [5, 'Shree Rushabhdev Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [5, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [6, 'Shree Shreyansnath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [8, 'Shree Vasupujya Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [10, 'Shree Vimalnath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [10, 'Das Lakshan Vrat Prarambh', 'Festival', 'Vrat'],
+    [12, 'Shree Vimalnath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [14, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [15, 'Shree Ajitnath Bhagwan', 'Kalyanak', 'Tap Kalyanak'],
+    [15, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [16, 'Shree Ajitnath Bhagwan', 'Kalyanak', 'Janma Kalyanak'],
+    [18, 'Shree Abhinandan Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [19, 'Shree Dharmanath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [19, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [19, 'Das Lakshan Vrat Purn', 'Festival', 'Vrat'],
+    [21, 'Shodashkaran Vrat Purn', 'Festival', 'Vrat'],
+    [23, 'Shree Arahnath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [24, 'Shree Padmaprabh Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [26, 'Shree Suparshvanath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [27, 'Shree Suparshvanath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [27, 'Shree Chandraprabh Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [28, 'Krishna Ashtami', 'Parv', 'Ashtami']
+  ],
+  3: [
+    [1, 'Shree Pushpadant Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [3, 'Shree Rushabhdev Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [3, 'Shree Shreyansnath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [5, 'Shree Munisuvrat Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [7, 'Shree Vasupujya Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [7, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [13, 'Shree Mallinath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [15, 'Shree Chandraprabh Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [15, 'Shree Sambhavnath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [15, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [15, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [15, 'Ashtanika Vrat Prarambh', 'Festival', 'Vrat'],
+    [21, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [22, 'Ashtanika Vrat Purn', 'Festival', 'Vrat'],
+    [23, 'Shodashkaran Vrat Prarambh', 'Festival', 'Vrat'],
+    [26, 'Shree Parshvanath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [27, 'Shree Chandraprabh Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [30, 'Shree Shitalnath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [30, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [31, 'Shree Rushabhdev Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak']
+  ],
+  4: [
+    [5, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [6, 'Shree Anantnath Bhagwan', 'Kalyanak', 'Gyan + Moksha Kalyanak'],
+    [6, 'Shree Arahnath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [7, 'Shree Mallinath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [9, 'Shree Kunthunath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [10, 'Das Lakshan Vrat Prarambh', 'Festival', 'Vrat'],
+    [11, 'Shree Ajitnath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [11, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [12, 'Shree Sambhavnath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [14, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [17, 'Shree Sumatinath Bhagwan', 'Kalyanak', 'Janma + Gyan + Moksha'],
+    [18, 'Shree Mahavir Bhagwan', 'Kalyanak', 'Janma Kalyanak'],
+    [18, 'Mahavir Jayanti (Janma Divas)', 'Festival', 'Festival'],
+    [19, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [19, 'Das Lakshan Vrat Purn', 'Festival', 'Vrat'],
+    [20, 'Shree Padmaprabh Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [21, 'Shodashkaran Vrat Purn', 'Festival', 'Vrat'],
+    [22, 'Shree Parshvanath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [29, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [30, 'Shree Munisuvrat Bhagwan', 'Kalyanak', 'Gyan Kalyanak']
+  ],
+  5: [
+    [1, 'Shree Munisuvrat Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [4, 'Shree Dharmanath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [5, 'Shree Naminath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [5, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [7, 'Shree Kunthunath Bhagwan', 'Kalyanak', 'Janma + Tap + Moksha'],
+    [8, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [9, 'Akshay Tritiya (Rushabhdev Bhagwan Aahar din)', 'Festival', 'Festival'],
+    [11, 'Shree Abhinandan Bhagwan', 'Kalyanak', 'Garbh + Moksha Kalyanak'],
+    [13, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [14, 'Shree Sumatinath Bhagwan', 'Kalyanak', 'Tap Kalyanak'],
+    [15, 'Shree Mahavir Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [19, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [26, 'Shree Shreyansnath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [28, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [31, 'Shree Vimalnath Bhagwan', 'Kalyanak', 'Garbh Kalyanak']
+  ],
+  6: [
+    [2, 'Shree Anantnath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [3, 'Shree Shantinath Bhagwan', 'Kalyanak', 'Janma + Tap + Moksha'],
+    [3, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [4, 'Shree Ajitnath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [5, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [8, 'Shree Dharmanath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [9, 'Shrut Panchami (Jinvani Divas)', 'Festival', 'Festival'],
+    [11, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [15, 'Shree Suparshvanath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [17, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [21, 'Shree Rushabhdev Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [25, 'Shree Vasupujya Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [27, 'Shree Vimalnath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [27, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [29, 'Shree Naminath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak']
+  ],
+  7: [
+    [2, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [3, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [9, 'Shree Mahavir Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [10, 'Shree Neminath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [11, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [11, 'Ashtanika Vrat Prarambh', 'Festival', 'Vrat'],
+    [17, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [17, 'Chaturmaas Prarambh (Kalash Sthapna)', 'Festival', 'Festival'],
+    [18, 'Ashtanika Vrat Purn', 'Festival', 'Vrat'],
+    [19, 'Veer Shasan Jayanti / Yug Parivartan Divas', 'Festival', 'Festival'],
+    [20, 'Shree Munisuvrat Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [27, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [28, 'Shree Kunthunath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [29, 'Rohini Vrat', 'Festival', 'Vrat']
+  ],
+  8: [
+    [1, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [3, 'Shree Sumatinath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [7, 'Shree Neminath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [8, 'Shree Parshvanath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [9, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [16, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [17, 'Shree Shreyansnath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [17, 'Raksha Bandhan (Vishnukumar Muni)', 'Festival', 'Festival'],
+    [18, 'Shodashkaran Vrat Prarambh', 'Festival', 'Vrat'],
+    [24, 'Shree Shantinath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [25, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [25, 'Janmashtami', 'Festival', 'Festival'],
+    [26, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [30, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi']
+  ],
+  9: [
+    [5, 'Das Lakshan Paryushan Prarambh (Uttam Kshama)', 'Festival', 'Festival'],
+    [6, 'Shree Suparshvanath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [8, 'Shree Pushpadant Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [8, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [10, 'Sugandh Dashami Vrat', 'Festival', 'Vrat'],
+    [11, 'Anant Vrat Prarambh', 'Festival', 'Vrat'],
+    [13, 'Ratnatray Vrat Prarambh', 'Festival', 'Vrat'],
+    [14, 'Shree Vasupujya Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [14, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [14, 'Anant Chaturdashi (Das Lakshan Samapt)', 'Festival', 'Festival'],
+    [16, 'Kshama-vani Parva / Ratnatray Vrat Purn', 'Festival', 'Festival'],
+    [17, 'Shree Naminath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [22, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [23, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [29, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [30, 'Shree Neminath Bhagwan', 'Kalyanak', 'Gyan Kalyanak']
+  ],
+  10: [
+    [7, 'Shree Shitalnath Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [7, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [10, 'Vijayadashami (Dussehra)', 'Festival', 'Festival'],
+    [14, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [16, 'Shree Anantnath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [19, 'Shree Sambhavnath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [19, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [23, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [27, 'Shree Padmaprabh Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [27, 'Dhanteras (Mahavir Nirvana Laghu Divas)', 'Festival', 'Festival'],
+    [28, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [29, 'Shree Mahavir Bhagwan', 'Kalyanak', 'Moksha Kalyanak'],
+    [29, 'Deepavali / Mahavir Nirvana / Gautam Swami Kevalgnan', 'Festival', 'Festival'],
+    [30, 'Govardhan Puja / Nutan Varsh (Veer Nirvana Samvat 2554)', 'Festival', 'Festival'],
+    [31, 'Shree Pushpadant Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [31, 'Bhai Dooj', 'Festival', 'Festival']
+  ],
+  11: [
+    [3, 'Gyan Panchami', 'Festival', 'Festival'],
+    [4, 'Shree Neminath Bhagwan', 'Kalyanak', 'Garbh Kalyanak'],
+    [6, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [6, 'Ashtanika Vrat Prarambh', 'Festival', 'Vrat'],
+    [11, 'Shree Arahnath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [13, 'Shree Sambhavnath Bhagwan', 'Kalyanak', 'Janma Kalyanak'],
+    [13, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [13, 'Ashtanika Vrat Purn', 'Festival', 'Vrat'],
+    [15, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [21, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [23, 'Shree Mahavir Bhagwan', 'Kalyanak', 'Tap Kalyanak'],
+    [26, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi'],
+    [28, 'Shree Pushpadant Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak']
+  ],
+  12: [
+    [6, 'Shukla Ashtami', 'Parv', 'Ashtami'],
+    [8, 'Shree Arahnath Bhagwan', 'Kalyanak', 'Tap Kalyanak'],
+    [9, 'Shree Mallinath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [9, 'Shree Naminath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [12, 'Shree Arahnath Bhagwan', 'Kalyanak', 'Janma Kalyanak'],
+    [12, 'Shukla Chaturdashi', 'Parv', 'Chaturdashi'],
+    [13, 'Shree Sambhavnath Bhagwan', 'Kalyanak', 'Tap Kalyanak'],
+    [13, 'Rohini Vrat', 'Festival', 'Vrat'],
+    [15, 'Shree Mallinath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [20, 'Krishna Ashtami', 'Parv', 'Ashtami'],
+    [20, 'Acharya Kundkund Padvi Din', 'Festival', 'Festival'],
+    [23, 'Shree Chandraprabh Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [23, 'Shree Parshvanath Bhagwan', 'Kalyanak', 'Janma + Tap Kalyanak'],
+    [26, 'Shree Shitalnath Bhagwan', 'Kalyanak', 'Gyan Kalyanak'],
+    [26, 'Krishna Chaturdashi', 'Parv', 'Chaturdashi']
+  ]
+};
 
 export class DigambarReferenceProvider extends BaseCalendarProvider {
   name = 'digambar_panchang_reference';
   sect: Sect = 'Digambar';
 
-  // Full 12-Month Digambar Panchang Tithi & Event Reference Dataset for 2026
+  // Full 12-Month Digambar Panchang Tithi & Event Reference Dataset for 2026 and 2027
   async fetchMonth(year: number, month: number): Promise<RawJainEvent[]> {
+    if (year === 2027) {
+      const map2027 = buildMonthMap(2027, this.name, COMPACT_EVENTS_2027);
+      return map2027[month] || [];
+    }
     if (year !== 2026) return [];
 
     const fullYearEvents: Record<number, RawJainEvent[]> = {
